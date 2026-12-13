@@ -1,0 +1,55 @@
+package dev.valky.preview;
+
+import android.content.Context;
+import android.graphics.*;
+import androidx.core.graphics.PathParser;
+import org.json.*;
+import java.io.*;
+import java.util.*;
+
+/** Native vector clock art from the v30 HTML coordinate system. No browser or embedded font files. */
+final class ClockArt {
+    static final int[] FIRST={0xffeaff45,0xffdcebff,0xfff4b61a,0xff7ba7ff,0xffffd296,0xffb6d2ff,0xffeef2ff,0xffffc085,0xffffe2bf,0xffdcebff,0xffffffff,0xfff4f7ff,0xffffffff,0xffff9750,0xffffffff,0xfff8fafc,0xffffffff};
+    static final int[] SECOND={0xffffffff,0xffffffff,0xffdcf6f8,0xffffffff,0xffffffff,0xffffffff,0xffc5d4ff,0xfffff4e8,0xffffffff,0xffffffff,0xffffd08e,0xff628fe9,0xfffff4bf,0xffff9750,0xffffffff,0xffffffff,0xffffffff};
+    static final int[][] ENVELOPE={{314,340},{314,248},{295,350},{314,245},{300,350},{300,355},{314,255},{300,355},{314,355},{304,330},{314,265},{292,292},{320,350},{306,350},{310,350},{300,340},{300,350}};
+    static final int[] DEPTH={3,2,2,3,3,3,2,3,3,3,3,3,3,3,2,3,2};
+    static final String[] SAMPLE={"02:36","09:41","12:09","09:41","09:41","09:41","09:41","09:41","09:41","09:41","09:41","09:41","01:12","02:40","05:16","03:11","03:11"};
+    final JSONObject json; final Map<String,Path> paths=new HashMap<>(); final Paint p=new Paint(3);final RectF bounds=new RectF(); final List<Shape> back=new ArrayList<>(),front=new ArrayList<>(); String key="";
+    private static final class Shape {Path path; int color,style; float width; boolean glass; Shape(Path q,int c,int st,float w,boolean g){path=q;color=c;style=st;width=w;glass=g;}}
+    ClockArt(Context c){try(InputStream i=c.getAssets().open("clock_art.json")){ByteArrayOutputStream o=new ByteArrayOutputStream();byte[] b=new byte[8192];int n;while((n=i.read(b))!=-1)o.write(b,0,n);json=new JSONObject(o.toString("UTF-8"));}catch(Exception e){throw new IllegalStateException(e);}}
+    Path read(String family,String digit){String id=family+":"+digit;Path q=paths.get(id);if(q==null){JSONObject o=json.optJSONObject(family);Object a=o.opt(digit);String d=a instanceof JSONArray?((JSONArray)a).optString(0):String.valueOf(a);q=PathParser.createPathFromPathData(d);paths.put(id,q);}return new Path(q);}
+    float advance(String family,char d){JSONArray a=json.optJSONObject(family).optJSONArray(String.valueOf(d));return a==null?0:a.optDouble(1,.5)>0?(float)a.optDouble(1,.5):.5f;}
+    static int alpha(int c,float v){return Color.argb(Math.round(Color.alpha(c)*Math.min(1,Math.max(0,v))),Color.red(c),Color.green(c),Color.blue(c));}
+    void add(List<Shape> a,Path q,int c,int st,float w,boolean g){a.add(new Shape(q,c,st,w,g));RectF r=new RectF();q.computeBounds(r,true);if(st==1)r.inset(-w/2,-w/2);if(bounds.isEmpty())bounds.set(r);else bounds.union(r);}
+    Path transform(Path q,float sx,float sy,float x,float y){Matrix m=new Matrix();m.setScale(sx,sy);m.postTranslate(x,y);q.transform(m);return q;}
+    Path letters(String family,String value,float size,float spacing,int align,float x,float y,float stretch,float forcedWidth){Path q=new Path();float total=0;for(int i=0;i<value.length();i++)total+=advance(family,value.charAt(i))*size+(i>0?spacing:0);float xx=0;for(char ch:value.toCharArray()){Path a=read(family,String.valueOf(ch));q.addPath(transform(a,size,size,xx,0));xx+=advance(family,ch)*size+spacing;}float sx=forcedWidth>0?forcedWidth/Math.max(1,total):1;float off=align==0?0:align==1?total*sx/2:total*sx;return transform(q,sx,stretch,x-off,y);}
+    void num(List<Shape> a,String f,String v,float size,float spacing,int align,float x,float y,int color,int mat,boolean nativeGlass,boolean outline,float stretch,float width){Path q=letters(f,v,size,spacing,align,x,y,stretch,width);boolean g=mat==1||(mat==0&&nativeGlass),o=mat==3||outline;if(mat==2)color=alpha(color,.78f);if(!o)add(a,q,color,0,0,g);if(o)add(a,q,color,1,2.2f,false);else if(g)add(a,q,0xc8ffffff,1,1.4f,false);}
+    void num(List<Shape> a,String f,String v,float size,float spacing,int align,float x,float y,int color,int mat,boolean glass,boolean outline){num(a,f,v,size,spacing,align,x,y,color,mat,glass,outline,1,0);}
+    void rect(List<Shape> a,float x,float y,float w,float h,float r,int c,boolean glass){Path q=new Path();q.addRoundRect(new RectF(x,y,x+w,y+h),r,r,Path.Direction.CW);add(a,q,c,0,0,glass);}
+    void circle(List<Shape> a,float x,float y,float r,int c,float w,boolean glass){Path q=new Path();q.addCircle(x,y,r,Path.Direction.CW);add(a,q,c,w>0?1:0,w,glass);}
+    void line(List<Shape> a,float x,float y,float x2,float y2,int c,float w){Path q=new Path();q.moveTo(x,y);q.lineTo(x2,y2);add(a,q,c,1,w,false);}
+    void apex(List<Shape> a,char d,float x,int c,int mat){Path q=transform(read("apex",String.valueOf(d)),.98f,.98f,x,132);if(mat==3){add(a,q,alpha(c,.24f),1,22,false);add(a,q,c,1,3.2f,false);}else {add(a,q,mat==2?alpha(c,.78f):c,1,21,mat==1);if(mat==1)add(a,q,0xbfffffff,1,1.8f,false);}}
+    void moto(List<Shape> a,String v,float y,int c){for(int j=0;j<2;j++){Path q=transform(read("moto",v.substring(j,j+1)),1.24f,1.24f,(105+j*74)*1.24f,y*1.24f);Paint stroke=new Paint(3);stroke.setStrokeCap(Paint.Cap.ROUND);stroke.setStrokeJoin(Paint.Join.ROUND);stroke.setStyle(Paint.Style.STROKE);Path outer=new Path(),inner=new Path(),center=new Path();stroke.setStrokeWidth(18.6f);stroke.getFillPath(q,outer);stroke.setStrokeWidth(12.4f);stroke.getFillPath(q,inner);outer.op(inner,Path.Op.DIFFERENCE);stroke.setStrokeWidth(4.96f);stroke.getFillPath(q,center);outer.op(center,Path.Op.UNION);add(a,outer,c,0,0,false);}}
+    void prepare(int f,String t,int mat,int c1,int c2){String k=f+"/"+t+"/"+mat+"/"+c1+"/"+c2;if(k.equals(key))return;key=k;back.clear();front.clear();bounds.setEmpty();String h=t.substring(0,2),m=t.substring(3),all=h+m;String tall="ValkyTall600",thin="ValkyTall300",bebas="ValkyBebas700",round="ValkyRound700";switch(f){
+      case 0:for(int j=0;j<4;j++)apex(j<2?back:front,all.charAt(j),new float[]{34,106,190,262}[j],j<2?c1:c2,mat);break;
+      case 1:num(back,tall,h,190,-1,2,161,402,c1,mat,true,false);circle(back,180,274,6.2f,c1,0,true);circle(back,180,340,6.2f,c1,0,true);num(front,tall,m,190,-1,0,199,402,c2,mat,true,false);break;
+      case 2:num(back,"ValkyPuff400",h,158,-3,1,180,264,c1,mat,false,false);num(front,"ValkyPuff400",m,168,-3,1,180,416,c2,mat,false,false);break;
+      case 3:for(int j=0;j<4;j++)num(j%2==0?back:front,thin,all.substring(j,j+1),154,0,1,48+j*88,270,j%2==0?c1:c2,mat,false,false);break;
+      case 4:moto(back,h,128,c1);moto(front,m,262,c2);rect(front,264*1.24f,269*1.24f,27*1.24f,91*1.24f,16,0xad10141e,false);break;
+      case 5:num(back,tall,h,184,0,1,180,240,c1,mat,false,false);num(front,tall,m,184,0,1,180,390,c2,mat,false,false);break;
+      case 6:num(back,thin,h,204,-1,2,162,402,c1,mat,false,false);rect(back,176.8f,268,6.4f,21,3.2f,c1,false);rect(back,176.8f,328,6.4f,21,3.2f,c1,false);num(front,thin,m,204,-1,0,198,402,c2,mat,false,false);break;
+      case 7:num(back,round,h,196,-6,1,180,276,alpha(c1,.84f),mat,false,false);num(front,round,m,196,-6,1,180,434,alpha(c2,.9f),mat,false,false);break;
+      case 8:num(back,"ValkySerif700",h,168,-5,0,62,276,c1,mat,false,false);num(front,"ValkySerif700",m,168,-5,2,298,428,c2,mat,false,false);break;
+      case 9:for(int j=0;j<4;j++){List<Shape>a=j<2?back:front;float x=j%2==0?36:186,y=j<2?212:364;rect(a,x,y,138,140,34,alpha(j<2?c1:c2,.52f),true);num(a,round,all.substring(j,j+1),110,0,1,x+69,y+109,j<2?c1:c2,mat,false,false);}break;
+      case 10:num(back,bebas,h,220,1,2,171,402,c1,mat,false,false);num(front,bebas,m,220,1,0,189,402,c2,mat,false,true);break;
+      case 11:circle(back,180,264,124,0x3d0a0e18,0,false);circle(back,180,264,124,alpha(c1,.35f),1.2f,false);for(int i=0;i<60;i++){double r=Math.toRadians(i*6-90);float a=i%5==0?105:112,b=118;line(back,180+a*(float)Math.cos(r),264+a*(float)Math.sin(r),180+b*(float)Math.cos(r),264+b*(float)Math.sin(r),alpha(c1,i%5==0?.95f:.48f),i%5==0?2.3f:.9f);}double hr=Math.toRadians(((Integer.parseInt(h)%12)+Integer.parseInt(m)/60.0)*30-90),mr=Math.toRadians(Integer.parseInt(m)*6-90);line(front,180,264,180+64*(float)Math.cos(hr),264+64*(float)Math.sin(hr),c1,5.5f);line(front,180,264,180+94*(float)Math.cos(mr),264+94*(float)Math.sin(mr),c1,3.2f);line(front,171,248,231,352,c2,1.6f);circle(front,180,264,5.5f,c2,0,false);break;
+      case 12:num(back,bebas,h,172,0,1,94,360,c1,mat,false,false,1.65f,146);num(front,bebas,m,172,0,1,258,360,c2,mat,false,false,1.65f,146);break;
+      case 13:num(back,bebas,h,190,0,1,180,245,c1,mat,false,true,1.15f,192);num(front,bebas,m,190,0,1,180,480,c2,mat,false,false,1.15f,192);break;
+      case 14:num(back,"ValkyTall700",h,170,0,1,93,385,c1,mat,false,false,1.8f,109);circle(back,180,210,7,c1,0,false);circle(back,180,280,7,c1,0,false);num(front,"ValkyTall700",m,170,0,1,267,385,c2,mat,false,false,1.8f,109);break;
+      case 15:for(int j=0;j<4;j++)num(j<2?back:front,round,all.substring(j,j+1),150,0,1,j%2==0?112:242,new float[]{228,273,414,459}[j],j<2?c1:c2,mat,false,false,1,75);break;
+      case 16:num(back,"ValkyTall700",h,155,0,1,101,236,c1,mat,false,false,1.55f,118);num(front,"ValkyTall700",m,155,0,1,101,479,c2,mat,false,false,1.55f,118);break;
+    }if(bounds.isEmpty())bounds.set(0,0,360,320);}
+    float scaleFor(int face,int mode,float user){float w=mode==1?248:ENVELOPE[face][0],h=mode==1?158:ENVELOPE[face][1];return Math.min(user,Math.min(w/Math.max(1,bounds.width()),h/Math.max(1,bounds.height())));}
+    void draw(Canvas c,boolean rear,float x,float y,float scale,float stretch,float aod,int aodStyle){draw(c,rear,x,y,scale,stretch,aod,aodStyle,null);}
+    void draw(Canvas c,boolean rear,float x,float y,float scale,float stretch,float aod,int aodStyle,WallpaperBlur wallpaper){c.save();c.translate(x,y);c.scale(scale,scale*stretch);c.translate(-bounds.centerX(),-bounds.centerY());for(Shape s:rear?back:front){p.setShader(null);p.setStyle(s.style==1?Paint.Style.STROKE:Paint.Style.FILL);p.setStrokeWidth(s.width);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);int color=s.color;if(aod>0){int gray=0xffaeb9c8;color=Color.argb(Math.round(Color.alpha(color)*(aodStyle==2?1-.52f*aod:1-.12f*aod)),Math.round(Color.red(color)*(1-aod)+Color.red(gray)*aod),Math.round(Color.green(color)*(1-aod)+Color.green(gray)*aod),Math.round(Color.blue(color)*(1-aod)+Color.blue(gray)*aod));if(aod>.9f&&aodStyle==1&&s.style==0){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.4f);}}p.setColor(color);if(s.glass&&aod<.1f){if(wallpaper!=null&&android.os.Build.VERSION.SDK_INT>=31&&c.isHardwareAccelerated()){Path clip=s.path;if(s.style==1){Path stroke=new Path();p.getFillPath(s.path,stroke);clip=stroke;}c.save();c.clipPath(clip);c.translate(bounds.centerX(),bounds.centerY());c.scale(1/scale,1/(scale*stretch));c.translate(-x,-y);wallpaper.draw(c);c.restore();}p.setShader(new LinearGradient(bounds.left,bounds.top,bounds.right,bounds.bottom,new int[]{0xadffffff,alpha(color,.6f),alpha(color,.38f),0x6bffffff},new float[]{0,.38f,.72f,1},Shader.TileMode.CLAMP));}c.drawPath(s.path,p);}p.setShader(null);c.restore();}
+}

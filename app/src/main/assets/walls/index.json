@@ -1,0 +1,79 @@
+[
+  {
+    "name": "Solar Peak",
+    "tone": "#EAFF45",
+    "tone2": "#FFFFFF",
+    "masked": true,
+    "low": false
+  },
+  {
+    "name": "Starlight Alps",
+    "tone": "#DCEBFF",
+    "tone2": "#FFFFFF",
+    "masked": true,
+    "low": true
+  },
+  {
+    "name": "Canyon Spire",
+    "tone": "#F4B61A",
+    "tone2": "#DDF7F8",
+    "masked": true,
+    "low": false
+  },
+  {
+    "name": "Summit Glacier",
+    "tone": "#DCE9FF",
+    "tone2": "#FFFFFF",
+    "masked": true,
+    "low": false
+  },
+  {
+    "name": "Ember Dunes",
+    "tone": "#FFE3C6",
+    "tone2": "#FFF5EA",
+    "masked": true,
+    "low": true
+  },
+  {
+    "name": "Mist Ridges",
+    "tone": "#EDF0FF",
+    "tone2": "#FFFFFF",
+    "masked": true,
+    "low": false
+  },
+  {
+    "name": "Ember Run",
+    "tone": "#FF7A2F",
+    "tone2": "#FFD9A8",
+    "masked": false,
+    "low": false
+  },
+  {
+    "name": "Peony Study",
+    "tone": "#FFC9A8",
+    "tone2": "#EAF6EE",
+    "masked": false,
+    "low": false
+  },
+  {
+    "name": "Sun Rider",
+    "tone": "#FF5A3C",
+    "tone2": "#FFD23F",
+    "masked": false,
+    "low": false
+  },
+  {
+    "name": "Timber Wolf",
+    "tone": "#6FE3B0",
+    "tone2": "#DFFFF0",
+    "masked": false,
+    "low": false
+  },
+  {
+    "name": "Afterburner",
+    "tone": "#9CD6FF",
+    "tone2": "#FFFFFF",
+    "masked": false,
+    "low": false
+  }
+]

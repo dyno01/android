@@ -1,0 +1,38 @@
+workflows:
+  valky-android-apk:
+    name: Valky Android APK (M2)
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      java: 17
+    cache:
+      cache_paths:
+        - $HOME/.gradle/caches
+        - $HOME/.valky-build-tools
+    scripts:
+      - name: Build and test native Android preview
+        script: bash ci/codemagic_build.sh
+    artifacts:
+      - artifacts/*.apk
+  valky-android-emulator:
+    name: Valky Android APK + Emulator Screenshots (Linux)
+    instance_type: linux_x2
+    max_build_duration: 45
+    environment:
+      java: 17
+      ubuntu: '24.04'
+    cache:
+      cache_paths:
+        - $HOME/.gradle/caches
+        - $HOME/.valky-build-tools
+    scripts:
+      - name: Build and test native Android preview
+        script: bash ci/codemagic_build.sh
+      - name: Run Android emulator smoke test
+        script: bash ci/codemagic_emulator.sh
+    artifacts:
+      - artifacts/*.apk
+      - artifacts/*.log
+      - artifacts/*.txt
+      - screenshots/*.png
+      - screenshots/*.txt

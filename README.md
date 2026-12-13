@@ -1,0 +1,20 @@
+# Valky Lock Studio — native fidelity preview (v0.2)
+
+Standalone Android UI-only app based on the supplied `valkyos_lock_studio_v30.html` (including its nested editor). No HTML, CSS, JavaScript, WebView, root, or ROM flashing at runtime. This is not a SystemUI replacement. Java Views + Canvas; AndroidX SpringAnimation; RenderEffect on Android 12+.
+
+## Source fidelity
+- 17 depth clock designs including the five later reference-series faces. Native vector geometry follows the HTML coordinates, including source Apex and Moto line paths, numeral artwork derived from the supplied prototype, color signatures, glass/outline material, analog hands, and measured ink bounds. No font files are bundled. The renderer retains face identity in Compact and AOD; date/status typography uses native Android text. Some artwork/filter details are approximations, not pixel-identical SVG reproduction.
+- 11 original wallpapers; six prepared foreground masks, two with secondary masks. No AI masking for new photos.
+- Original 360 x 780 logical stage, 28 dp dark translucent editor, 47%/58% sheet sizes, three-card clock/wallpaper gallery, pill controls, source color choices and live geometry.
+- Native SpringAnimation animates editor height, clock geometry, AOD opacity, and Live Bar expansion. Widget position follows the animated clock bounds. Clock shape itself switches between faces; not a full shape-to-shape interpolation. Gestures support moving, corners and independent edge stretches. Android 12+ GPU RenderEffect blurs actual wallpaper underneath glass surfaces and editor background, with a tinted fallback on older versions. This is wallpaper sampling, not privileged compositor-wide SystemUI blur. Glass lighting is an approximation of the HTML shader.
+- Six simulated Live Bar activity types, media controls, demo notification layouts, shortcut orbs, fingerprint pulse, editable widgets and local persistence. These are not privileged system actions or biometric authentication. Some of the HTML's intricate activity controls, notification actions, gestures, full Settings/Atelier, undo/redo and exact typography are still outside this port.
+- Performance monitor: long-press Back or go to Presets > Toggle performance overlay. Actual Window.FrameMetrics p50/p95, display refresh, completed frames per second (includes idle), share over refresh budget and process PSS. Metrics callbacks dropped are not dropped display frames. Toggle off to remove measurement overhead. Frame budget is an estimate; real SystemUI composition and ROM performance cannot be inferred from this activity.
+
+## Build on Codemagic, no Terminal
+Upload the **contents** of the extracted folder to the existing ValkyNativeUI repo (replace files, keep directory structure). Ensure app/, ci/, gradle.properties, settings.gradle, build.gradle and codemagic.yaml are at the root. Build `Valky Android APK (M2)` to get `Valky-Lock-Studio-debug.apk`. Optional Linux workflow builds and tests on Android emulator, captures screenshots and gfxinfo. See CODEMAGIC_BUILD.md. Android 12+ recommended for the blur path. On older devices, tinted glass is the fallback.
+
+## Validation
+Core Java state tests and Java parser run locally. Assets verified by a static JSON/path manifest check. Android SDK and emulator are unavailable in the creation environment, so actual type checking, APK compilation, screenshot fidelity, GPU blur behavior and phone performance are **not yet verified**. CI performs the real Android build and optional emulator smoke test. Do not interpret syntax parsing as Android compilation.
+
+## Artwork attribution
+Clock numeral artwork is derived from the user-provided HTML, which embeds Big Shoulders, Bebas Neue, Fredoka, Bagel Fat One, Bodoni Moda and Doto (SIL OFL 1.1; https://openfontlicense.org/). The app includes selected rendered numeral vector artwork, not the font files. Original Apex and Moto paths and wallpapers come from the supplied prototype. Confirm third-party wallpaper/artwork rights before distributing the app publicly.
